@@ -42,3 +42,4 @@ Complete online language academy platform built for Sofia (Errachidia, Morocco),
 All live lesson schedules and booking times use Morocco's local timezone: `Africa/Casablanca`.
 "# SOFAI" 
 "# sophiaassociation" 
+"# sophiaassociation" 
