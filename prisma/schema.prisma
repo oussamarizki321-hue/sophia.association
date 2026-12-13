@@ -1,0 +1,316 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  fullName      String
+  email         String   @unique
+  passwordHash  String
+  phone         String?
+  preferredLang String   @default("fr")
+  role          String   @default("STUDENT") // STUDENT | ADMIN
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  enrollments    Enrollment[]
+  bookings       LiveBooking[]
+  lessonProgress LessonProgress[]
+  quizAttempts   QuizAttempt[]
+  certificates   Certificate[]
+  notifications  Notification[]
+}
+
+model Language {
+  id            String   @id @default(cuid())
+  slug          String   @unique // french, english, spanish, german
+  code          String   @unique // fr, en, es, de
+  nameEn        String
+  nameFr        String
+  nameAr        String
+  descriptionEn String
+  descriptionFr String
+  descriptionAr String
+  objectivesEn  String   // newline-separated
+  objectivesFr  String
+  objectivesAr  String
+  accentColor   String   @default("#6D28D9")
+  flagCode      String   @default("FR")
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+
+  courses   Course[]
+  liveSlots AvailabilitySlot[]
+  bookings  LiveBooking[]
+}
+
+model Course {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique
+  languageId            String
+  level                 String   // BEGINNER | INTERMEDIATE | ADVANCED
+  titleEn               String
+  titleFr               String
+  titleAr               String
+  descriptionEn         String
+  descriptionFr         String
+  descriptionAr         String
+  imageUrl              String?
+  priceMad              Float    @default(0)
+  promoPriceMad         Float?
+  isFree                Boolean  @default(false)
+  isPublished           Boolean  @default(true)
+  requiredCompletionPct Int      @default(80)
+  requiredQuizScore     Int      @default(70)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  language     Language         @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  lessons      RecordedLesson[]
+  enrollments  Enrollment[]
+  quizzes      Quiz[]
+  certificates Certificate[]
+}
+
+model RecordedLesson {
+  id              String   @id @default(cuid())
+  courseId        String
+  playlistName    String   @default("Module 1")
+  orderIndex      Int      @default(1)
+  titleEn         String
+  titleFr         String
+  titleAr         String
+  descriptionEn   String
+  descriptionFr   String
+  descriptionAr   String
+  videoUrl        String
+  durationMinutes Int      @default(15)
+  documentUrl     String?
+  documentName    String?
+  exerciseTextEn  String?
+  exerciseTextFr  String?
+  exerciseTextAr  String?
+  isPublished     Boolean  @default(true)
+  isFreePreview   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+}
+
+model LessonProgress {
+  id                  String   @id @default(cuid())
+  userId              String
+  lessonId            String
+  lastPositionSeconds Int      @default(0)
+  completed           Boolean  @default(false)
+  exerciseCompleted   Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson RecordedLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model Enrollment {
+  id            String   @id @default(cuid())
+  userId        String
+  courseId      String
+  status        String   @default("ACTIVE") // ACTIVE | COMPLETED | SUSPENDED
+  paymentStatus String   @default("FREE") // FREE | PENDING | PAID | WAIVED
+  enrolledAt    DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model AvailabilitySlot {
+  id          String   @id @default(cuid())
+  languageId  String?
+  level       String?  // BEGINNER | INTERMEDIATE | ADVANCED | null
+  startTime   DateTime
+  endTime     DateTime
+  priceMad    Float    @default(150)
+  isAvailable Boolean  @default(true)
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  language Language?    @relation(fields: [languageId], references: [id], onDelete: SetNull)
+  booking  LiveBooking?
+}
+
+model LiveBooking {
+  id            String   @id @default(cuid())
+  studentId     String
+  slotId        String   @unique
+  languageId    String
+  level         String   // BEGINNER | INTERMEDIATE | ADVANCED
+  status        String   @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED | RESCHEDULED | COMPLETED
+  studentNotes  String?
+  teacherNotes  String?
+  meetingLink   String?
+  paymentStatus String   @default("PENDING") // PENDING | PAID | WAIVED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student  User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  slot     AvailabilitySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  language Language         @relation(fields: [languageId], references: [id], onDelete: Cascade)
+}
+
+model Quiz {
+  id            String   @id @default(cuid())
+  courseId      String
+  titleEn       String
+  titleFr       String
+  titleAr       String
+  descriptionEn String
+  descriptionFr String
+  descriptionAr String
+  passingScore  Int      @default(70)
+  isPublished   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+}
+
+model QuizQuestion {
+  id            String @id @default(cuid())
+  quizId        String
+  orderIndex    Int    @default(1)
+  questionEn    String
+  questionFr    String
+  questionAr    String
+  optionsJson   String // JSON array of { en: string, fr: string, ar: string }
+  correctIndex  Int
+  explanationEn String?
+  explanationFr String?
+  explanationAr String?
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  quizId      String
+  score       Int
+  passed      Boolean
+  answersJson String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id             String   @id @default(cuid())
+  referenceCode  String   @unique
+  userId         String
+  courseId       String
+  studentName    String
+  courseTitle    String
+  instructorName String   @default("Sofia")
+  issuedAt       DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // REGISTRATION | BOOKING_CREATED | BOOKING_APPROVED | BOOKING_REJECTED | UPCOMING_LESSON | NEW_LESSON | ANNOUNCEMENT
+  titleEn   String
+  titleFr   String
+  titleAr   String
+  messageEn String
+  messageFr String
+  messageAr String
+  linkUrl   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  studentName String
+  roleOrCity  String
+  quoteEn     String
+  quoteFr     String
+  quoteAr     String
+  rating      Int      @default(5)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model FaqItem {
+  id          String  @id @default(cuid())
+  orderIndex  Int     @default(1)
+  questionEn  String
+  questionFr  String
+  questionAr  String
+  answerEn    String
+  answerFr    String
+  answerAr    String
+  isPublished Boolean @default(true)
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model SiteSettings {
+  id                    String   @id @default("default")
+  brandName             String   @default("SOFIA LANGUAGES")
+  sloganEn              String   @default("Learn Languages. Open New Worlds.")
+  sloganFr              String   @default("Apprenez des langues. Ouvrez de nouveaux mondes.")
+  sloganAr              String   @default("تعلّم اللغات. افتح عوالم جديدة.")
+  heroTitleEn           String
+  heroTitleFr           String
+  heroTitleAr           String
+  heroSubtitleEn        String
+  heroSubtitleFr        String
+  heroSubtitleAr        String
+  sofiaBioEn            String
+  sofiaBioFr            String
+  sofiaBioAr            String
+  methodologyEn         String
+  methodologyFr         String
+  methodologyAr         String
+  contactEmail          String   @default("contact@sofialanguages.com")
+  contactPhone          String   @default("+212 725 99 60 50")
+  whatsappNumber        String   @default("212725996050")
+  locationText          String   @default("Centre Tinejdad, Errachidia, Morocco")
+  instagramHandle       String   @default("sophia.association")
+  facebookName          String   @default("Sophia Association")
+  defaultLivePriceMad   Float    @default(150)
+  paymentInstructionsEn String
+  paymentInstructionsFr String
+  paymentInstructionsAr String
+  paymentGatewayEnabled Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+}
