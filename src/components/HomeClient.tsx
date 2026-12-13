@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Globe2,
   GraduationCap,
   MapPin,
@@ -23,22 +24,55 @@ import {
 import { useLanguage } from "./LanguageProvider";
 import { pickLocalized } from "@/lib/i18n";
 
+interface CourseCardItem {
+  id: string;
+  slug: string;
+  level: string;
+  titleEn: string;
+  titleFr: string;
+  titleAr: string;
+  descriptionEn: string;
+  descriptionFr: string;
+  descriptionAr: string;
+  imageUrl: string | null;
+  priceMad: number;
+  promoPriceMad: number | null;
+  isFree: boolean;
+  language: {
+    id: string;
+    slug: string;
+    nameEn: string;
+    nameFr: string;
+    nameAr: string;
+    accentColor: string;
+  };
+  _count: { lessons: number; quizzes: number };
+}
+
 interface HomeProps {
-  settings: Record<string, unknown>;
-  languages: Array<Record<string, unknown>>;
-  testimonials: Array<Record<string, unknown>>;
-  faqs: Array<Record<string, unknown>>;
+  initialSettings: Record<string, unknown>;
+  initialLanguages: Array<Record<string, unknown>>;
+  initialCourses: CourseCardItem[];
+  initialTestimonials: Array<Record<string, unknown>>;
+  initialFaqs: Array<Record<string, unknown>>;
 }
 
 export function HomeClient({
-  settings,
-  languages,
-  testimonials,
-  faqs,
+  initialSettings,
+  initialLanguages,
+  initialCourses,
+  initialTestimonials,
+  initialFaqs,
 }: HomeProps) {
   const { locale, t, rtl } = useLanguage();
+  const [settings, setSettings] = useState(initialSettings);
+  const [languages, setLanguages] = useState(initialLanguages);
+  const [courses, setCourses] = useState(initialCourses);
+  const [testimonials, setTestimonials] = useState(initialTestimonials);
+  const [faqs, setFaqs] = useState(initialFaqs);
+
   const [openFaq, setOpenFaq] = useState<string | null>(
-    (faqs[0]?.id as string) || null
+    (initialFaqs[0]?.id as string) || null
   );
   const [contactForm, setContactForm] = useState({
     name: "",
@@ -50,6 +84,39 @@ export function HomeClient({
   const [sending, setSending] = useState(false);
   const [sentOk, setSentOk] = useState(false);
   const [contactError, setContactError] = useState("");
+
+  // Real-time synchronization with /api/public/home on focus & periodic interval
+  useEffect(() => {
+    const syncHome = async () => {
+      try {
+        const res = await fetch("/api/public/home", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.settings) {
+          setSettings(json.settings);
+          if (json.settings.brandName) {
+            document.title = `${json.settings.brandName} | ${json.settings.sloganEn || "Learn Languages. Open New Worlds."}`;
+          }
+        }
+        if (json.languages) setLanguages(json.languages);
+        if (json.courses) setCourses(json.courses);
+        if (json.testimonials) setTestimonials(json.testimonials);
+        if (json.faqs) setFaqs(json.faqs);
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    const onFocus = () => {
+      void syncHome();
+    };
+    window.addEventListener("focus", onFocus);
+    const timer = setInterval(() => void syncHome(), 15000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(timer);
+    };
+  }, []);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +149,7 @@ export function HomeClient({
   );
   const instagramHandle = String(settings.instagramHandle || "sophia.association");
   const facebookName = String(settings.facebookName || "Sophia Association");
+  const brandName = String(settings.brandName || "SOPHIA ASSOCIATION");
 
   const flagBadges: Record<string, string> = {
     FR: "🇫🇷",
@@ -109,7 +177,7 @@ export function HomeClient({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/sofia-hero.jpg"
-            alt="SOFIA LANGUAGES — Sophia Association Academic Support & Foreign Languages"
+            alt={`${brandName} — Academic Support & Foreign Languages`}
             className="block w-full h-auto object-contain"
           />
         </div>
@@ -167,7 +235,7 @@ export function HomeClient({
           <div className="text-center max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#6D28D9]/10 px-4 py-1 text-xs font-bold uppercase tracking-wider text-[#6D28D9]">
               <Globe2 className="h-3.5 w-3.5" />
-              4 Global Languages
+              {brandName}
             </span>
             <h2 className="mt-3 text-3xl font-bold text-[#0B1B48] sm:text-4xl">
               {t.home.programsTitle}
@@ -185,7 +253,6 @@ export function HomeClient({
                   className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white overflow-hidden shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-[#6D28D9]/40"
                 >
                   <div>
-                    {/* Visual Flag Header */}
                     <div
                       className={`bg-gradient-to-br ${grad} p-6 text-white flex items-center justify-between`}
                     >
@@ -234,8 +301,104 @@ export function HomeClient({
         </div>
       </section>
 
+      {/* 2B. LIVE DATABASE COURSES CATALOG ON HOMEPAGE */}
+      {courses.length > 0 && (
+        <section className="bg-[#F8FAFC] py-16 sm:py-20 border-t border-slate-200/80">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-3xl font-bold text-[#0B1B48]">
+                  {t.courses.allCourses}
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  {t.home.recordedSectionDesc}
+                </p>
+              </div>
+              <Link
+                href="/courses"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6D28D9] hover:underline"
+              >
+                {t.hero.exploreCourses}
+                <ArrowRight className={`h-4 w-4 ${rtl ? "rotate-180" : ""}`} />
+              </Link>
+            </div>
+
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {courses.map((course) => (
+                <div
+                  key={course.id}
+                  className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-xs transition hover:shadow-lg"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="rounded-full px-3 py-1 text-[11px] font-bold text-white"
+                        style={{ backgroundColor: course.language.accentColor }}
+                      >
+                        {pickLocalized(
+                          course.language as unknown as Record<string, unknown>,
+                          "name",
+                          locale
+                        )}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-[#0B1B48]">
+                        {t.levels[course.level as keyof typeof t.levels]}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-lg font-bold text-[#0B1B48]">
+                      {pickLocalized(
+                        course as unknown as Record<string, unknown>,
+                        "title",
+                        locale
+                      )}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600 line-clamp-3">
+                      {pickLocalized(
+                        course as unknown as Record<string, unknown>,
+                        "description",
+                        locale
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 border-t border-slate-100 pt-4 flex items-center justify-between">
+                    <div>
+                      {course.isFree || course.priceMad <= 0 ? (
+                        <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                          {t.courses.free}
+                        </span>
+                      ) : (
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-base font-bold text-[#0B1B48]">
+                            {course.promoPriceMad ?? course.priceMad}{" "}
+                            {t.courses.mad}
+                          </span>
+                          {course.promoPriceMad && (
+                            <span className="text-xs line-through text-slate-400">
+                              {course.priceMad} {t.courses.mad}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <Link
+                      href={`/languages/${course.language.slug}?level=${course.level}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1B48] px-4 py-2 text-xs font-bold text-white hover:bg-[#6D28D9] transition"
+                    >
+                      <Clock className="h-3.5 w-3.5 text-[#FBBF24]" />
+                      {t.home.exploreProgram}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 3. LIVE LEARNING & RECORDED COURSES SPLIT */}
-      <section className="bg-[#F8FAFC] py-16 sm:py-20 border-y border-slate-200/80">
+      <section className="bg-white py-16 sm:py-20 border-t border-slate-200/80">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-2 lg:px-8">
           <div className="rounded-3xl bg-gradient-to-br from-[#071030] via-[#0B1B48] to-[#102A83] p-8 text-white shadow-xl flex flex-col justify-between">
             <div>
@@ -260,7 +423,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm flex flex-col justify-between">
+          <div className="rounded-3xl border border-slate-200 bg-[#F8FAFC] p-8 shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6D28D9]/10">
                 <PlayCircle className="h-6 w-6 text-[#6D28D9]" />
@@ -286,15 +449,15 @@ export function HomeClient({
       </section>
 
       {/* 4. MEET SOFIA & LEARNING BENEFITS / METHODOLOGY */}
-      <section className="bg-white py-16 sm:py-20">
+      <section className="bg-[#F8FAFC] py-16 sm:py-20 border-t border-slate-200/80">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-          <div className="rounded-3xl border border-slate-200 bg-[#F8FAFC] p-8 shadow-sm">
+          <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#6D28D9]/10 px-3.5 py-1 text-xs font-bold text-[#6D28D9]">
               <Sparkles className="h-3.5 w-3.5" />
               {t.home.meetSofia}
             </div>
             <h2 className="mt-4 text-2xl font-bold text-[#0B1B48] sm:text-3xl">
-              Sophia Association • {String(settings.locationText || "Centre Tinejdad")}
+              {brandName} • {String(settings.locationText || "Centre Tinejdad")}
             </h2>
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
               {pickLocalized(settings, "sofiaBio", locale)}
@@ -341,7 +504,7 @@ export function HomeClient({
       </section>
 
       {/* 5. LEARNING BENEFITS / HOW THE PLATFORM WORKS */}
-      <section className="py-16 sm:py-20 bg-[#F8FAFC] border-t border-slate-200/80">
+      <section className="py-16 sm:py-20 bg-white border-t border-slate-200/80">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="text-center text-3xl font-bold text-[#0B1B48]">
             {t.home.howItWorksTitle}
@@ -354,7 +517,7 @@ export function HomeClient({
             ].map((step, i) => (
               <div
                 key={i}
-                className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+                className="rounded-3xl border border-slate-200 bg-[#F8FAFC] p-6 shadow-sm transition hover:shadow-md"
               >
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6D28D9]/10 text-[#6D28D9]">
                   <step.icon className="h-6 w-6" />

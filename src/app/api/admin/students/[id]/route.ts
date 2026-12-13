@@ -6,7 +6,9 @@ import { handleAdminError } from "@/lib/api-error";
 
 const updateStudentSchema = z.object({
   fullName: z.string().trim().min(2).max(100).optional(),
+  email: z.string().trim().email().toLowerCase().optional(),
   phone: z.string().trim().max(30).optional().nullable(),
+  preferredLang: z.enum(["en", "fr", "ar"]).optional(),
   isActive: z.boolean().optional(),
   enrollmentAction: z
     .object({
@@ -30,7 +32,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid student update" }, { status: 400 });
     }
 
-    const { fullName, phone, isActive, enrollmentAction } = parsed.data;
+    const { fullName, email, phone, preferredLang, isActive, enrollmentAction } = parsed.data;
 
     if (enrollmentAction) {
       await prisma.enrollment.upsert({
@@ -56,7 +58,9 @@ export async function PATCH(
       where: { id },
       data: {
         ...(fullName !== undefined ? { fullName } : {}),
+        ...(email !== undefined ? { email } : {}),
         ...(phone !== undefined ? { phone } : {}),
+        ...(preferredLang !== undefined ? { preferredLang } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
       },
       select: {
@@ -64,11 +68,26 @@ export async function PATCH(
         fullName: true,
         email: true,
         phone: true,
+        preferredLang: true,
         isActive: true,
       },
     });
 
     return NextResponse.json({ student });
+  } catch (error) {
+    return handleAdminError(error);
+  }
+}
+
+export async function DELETE(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireAdmin();
+    const { id } = await context.params;
+    await prisma.user.delete({ where: { id, role: "STUDENT" } });
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return handleAdminError(error);
   }

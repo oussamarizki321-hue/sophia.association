@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
@@ -18,6 +19,7 @@ const courseSchema = z.object({
   promoPriceMad: z.number().min(0).optional().nullable(),
   isFree: z.boolean().default(false),
   isPublished: z.boolean().default(true),
+  enrollmentEnabled: z.boolean().default(true),
   requiredCompletionPct: z.number().int().min(10).max(100).default(80),
   requiredQuizScore: z.number().int().min(10).max(100).default(70),
 });
@@ -49,6 +51,10 @@ export async function POST(req: Request) {
       },
       include: { language: true },
     });
+
+    revalidatePath("/");
+    revalidatePath("/courses");
+    revalidatePath(`/languages/${course.language.slug}`);
 
     return NextResponse.json({ course }, { status: 201 });
   } catch (error) {

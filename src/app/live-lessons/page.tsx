@@ -42,7 +42,7 @@ export default async function LiveLessonsPage({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar user={user} />
+      <Navbar user={user} brandName={settings?.brandName} logoUrl={settings?.logoUrl} />
       <LiveLessonsClient
         languages={languages as unknown as Array<Record<string, unknown>>}
         initialSlots={slots.map((s) => ({

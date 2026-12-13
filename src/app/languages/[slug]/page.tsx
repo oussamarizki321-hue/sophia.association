@@ -71,7 +71,7 @@ export default async function LanguageProgramPage({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar user={user} />
+      <Navbar user={user} brandName={settings?.brandName} logoUrl={settings?.logoUrl} />
       <LanguageProgramClient
         language={language as unknown as Record<string, unknown>}
         courses={courses as never}

@@ -34,7 +34,7 @@ export default async function CoursesPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar user={user} />
+      <Navbar user={user} brandName={settings?.brandName} logoUrl={settings?.logoUrl} />
       <CoursesClient
         languages={languages as unknown as Array<Record<string, unknown>>}
         courses={courses as never}

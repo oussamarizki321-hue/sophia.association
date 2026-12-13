@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
@@ -16,6 +17,7 @@ const patchCourseSchema = z.object({
   promoPriceMad: z.number().min(0).nullable().optional(),
   isFree: z.boolean().optional(),
   isPublished: z.boolean().optional(),
+  enrollmentEnabled: z.boolean().optional(),
   imageUrl: z.string().nullable().optional(),
 });
 
@@ -35,7 +37,11 @@ export async function PATCH(
     const course = await prisma.course.update({
       where: { id },
       data: parsed.data,
+      include: { language: true },
     });
+    revalidatePath("/");
+    revalidatePath("/courses");
+    revalidatePath(`/languages/${course.language.slug}`);
     return NextResponse.json({ course });
   } catch (error) {
     return handleAdminError(error);
@@ -50,6 +56,8 @@ export async function DELETE(
     await requireAdmin();
     const { id } = await context.params;
     await prisma.course.delete({ where: { id } });
+    revalidatePath("/");
+    revalidatePath("/courses");
     return NextResponse.json({ ok: true });
   } catch (error) {
     return handleAdminError(error);

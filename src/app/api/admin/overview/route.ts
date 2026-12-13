@@ -5,12 +5,15 @@ import { handleAdminError } from "@/lib/api-error";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
 
     const [
       totalStudents,
       activeStudents,
       totalCourses,
+      totalRecordedLessons,
+      freeCourses,
+      paidCourses,
       upcomingLiveLessons,
       pendingBookings,
       students,
@@ -30,6 +33,9 @@ export async function GET() {
       prisma.user.count({ where: { role: "STUDENT" } }),
       prisma.user.count({ where: { role: "STUDENT", isActive: true } }),
       prisma.course.count(),
+      prisma.recordedLesson.count(),
+      prisma.course.count({ where: { OR: [{ isFree: true }, { priceMad: { lte: 0 } }] } }),
+      prisma.course.count({ where: { isFree: false, priceMad: { gt: 0 } } }),
       prisma.liveBooking.count({
         where: { status: "APPROVED", slot: { startTime: { gt: new Date() } } },
       }),
@@ -99,10 +105,19 @@ export async function GET() {
     ]);
 
     return NextResponse.json({
+      adminProfile: {
+        id: admin.id,
+        username: admin.username,
+        fullName: admin.fullName,
+        email: admin.email,
+      },
       stats: {
         totalStudents,
         activeStudents,
         totalCourses,
+        totalRecordedLessons,
+        freeCourses,
+        paidCourses,
         upcomingLiveLessons,
         pendingBookings,
         totalCertificates,

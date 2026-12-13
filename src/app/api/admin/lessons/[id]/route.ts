@@ -14,10 +14,13 @@ const patchLessonSchema = z.object({
   descriptionFr: z.string().trim().optional(),
   descriptionAr: z.string().trim().optional(),
   videoUrl: z.string().trim().optional(),
+  durationMinutes: z.number().int().min(1).optional(),
   documentUrl: z.string().nullable().optional(),
   documentName: z.string().nullable().optional(),
   isPublished: z.boolean().optional(),
   isFreePreview: z.boolean().optional(),
+  isFree: z.boolean().optional(),
+  priceMad: z.number().min(0).optional(),
 });
 
 export async function PATCH(

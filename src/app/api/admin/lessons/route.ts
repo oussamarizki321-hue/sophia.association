@@ -23,6 +23,8 @@ const lessonSchema = z.object({
   exerciseTextAr: z.string().trim().optional().nullable(),
   isPublished: z.boolean().default(true),
   isFreePreview: z.boolean().default(false),
+  isFree: z.boolean().default(false),
+  priceMad: z.number().min(0).default(0),
 });
 
 export async function POST(req: Request) {

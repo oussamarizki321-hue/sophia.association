@@ -34,6 +34,8 @@ interface LessonData {
   exerciseTextFr: string | null;
   exerciseTextAr: string | null;
   isFreePreview: boolean;
+  isFree?: boolean;
+  priceMad?: number;
 }
 
 interface QuizQuestionData {
@@ -70,6 +72,7 @@ interface CourseData {
   priceMad: number;
   promoPriceMad: number | null;
   isFree: boolean;
+  enrollmentEnabled?: boolean;
   requiredCompletionPct: number;
   requiredQuizScore: number;
   lessons: LessonData[];
@@ -210,7 +213,9 @@ export function LanguageProgramClient({
     null;
 
   const canWatchActiveLesson =
-    hasFullAccess || Boolean(activeLesson?.isFreePreview);
+    hasFullAccess ||
+    Boolean(activeLesson?.isFreePreview) ||
+    Boolean(activeLesson?.isFree);
 
   const completedCount = activeCourse.lessons.filter(
     (l) => progressMap[l.id]?.completed
@@ -424,18 +429,24 @@ export function LanguageProgramClient({
 
           <div className="flex flex-wrap items-center gap-3">
             {!enrollment && !isAdmin ? (
-              <button
-                type="button"
-                onClick={handleEnroll}
-                disabled={enrolling}
-                className="rounded-full bg-[#6D28D9] px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-[#5B21B6] cursor-pointer"
-              >
-                {isCourseFree
-                  ? t.courses.enrollFree
-                  : `${t.courses.enrollNow} (${
-                      activeCourse.promoPriceMad ?? activeCourse.priceMad
-                    } ${t.courses.mad})`}
-              </button>
+              activeCourse.enrollmentEnabled === false ? (
+                <span className="rounded-full bg-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600">
+                  Enrollment Paused
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleEnroll}
+                  disabled={enrolling}
+                  className="rounded-full bg-[#6D28D9] px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-[#5B21B6] cursor-pointer"
+                >
+                  {isCourseFree
+                    ? `${t.courses.enrollFree} (FREE)`
+                    : `${t.courses.enrollNow} (${
+                        activeCourse.promoPriceMad ?? activeCourse.priceMad
+                      } ${t.courses.mad})`}
+                </button>
+              )
             ) : enrollment && !hasFullAccess ? (
               <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 max-w-sm">
                 <p className="font-bold">Payment Pending Verification</p>
@@ -754,7 +765,10 @@ export function LanguageProgramClient({
                       const isActive =
                         !activeQuiz && activeLesson?.id === lesson.id;
                       const isDone = progressMap[lesson.id]?.completed;
-                      const locked = !hasFullAccess && !lesson.isFreePreview;
+                      const locked =
+                        !hasFullAccess &&
+                        !lesson.isFreePreview &&
+                        !lesson.isFree;
                       return (
                         <button
                           key={lesson.id}
@@ -785,9 +799,20 @@ export function LanguageProgramClient({
                               )}
                             </span>
                           </div>
-                          <span className="shrink-0 text-[11px] text-slate-400">
-                            {lesson.durationMinutes}m
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {lesson.isFree || lesson.isFreePreview ? (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                {t.courses.free}
+                              </span>
+                            ) : (lesson.priceMad ?? 0) > 0 ? (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                {lesson.priceMad} {t.courses.mad}
+                              </span>
+                            ) : null}
+                            <span className="text-[11px] text-slate-400">
+                              {lesson.durationMinutes}m
+                            </span>
+                          </div>
                         </button>
                       );
                     })}

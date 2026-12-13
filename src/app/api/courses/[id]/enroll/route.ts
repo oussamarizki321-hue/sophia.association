@@ -22,6 +22,12 @@ export async function POST(
     if (!course || !course.isPublished) {
       return NextResponse.json({ error: "Course not found." }, { status: 404 });
     }
+    if (!course.enrollmentEnabled) {
+      return NextResponse.json(
+        { error: "Enrollment for this course is currently paused." },
+        { status: 403 }
+      );
+    }
 
     const existing = await prisma.enrollment.findUnique({
       where: { userId_courseId: { userId: user.id, courseId } },

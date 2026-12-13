@@ -35,8 +35,8 @@ export async function POST(
       return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
 
-    // Verify enrollment or free preview or admin
-    if (user.role !== "ADMIN" && !lesson.isFreePreview) {
+    // Verify enrollment or free preview / free lesson or admin
+    if (user.role !== "ADMIN" && !lesson.isFreePreview && !lesson.isFree) {
       const enrollment = await prisma.enrollment.findUnique({
         where: { userId_courseId: { userId: user.id, courseId: lesson.courseId } },
       });

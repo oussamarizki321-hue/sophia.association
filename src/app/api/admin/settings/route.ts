@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { handleAdminError } from "@/lib/api-error";
@@ -10,6 +11,7 @@ export async function PATCH(req: Request) {
 
     const allowedKeys = [
       "brandName",
+      "logoUrl",
       "sloganEn",
       "sloganFr",
       "sloganAr",
@@ -49,6 +51,10 @@ export async function PATCH(req: Request) {
       where: { id: "default" },
       data,
     });
+
+    revalidatePath("/", "layout");
+    revalidatePath("/courses");
+    revalidatePath("/live-lessons");
 
     return NextResponse.json({ settings });
   } catch (error) {

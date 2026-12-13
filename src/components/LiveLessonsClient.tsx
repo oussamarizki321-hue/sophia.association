@@ -15,6 +15,8 @@ interface SlotItem {
   startTime: string;
   endTime: string;
   priceMad: number;
+  isFree?: boolean;
+  isTrial?: boolean;
   notes: string | null;
 }
 
@@ -219,8 +221,14 @@ export function LiveLessonsClient({
                             <Calendar className="h-3.5 w-3.5 text-[#6D28D9]" />
                             {formatMoroccoDate(slot.startTime, locale)}
                           </span>
-                          <span className="rounded-full bg-[#C89B3C]/20 px-2 py-0.5 text-[11px] font-bold text-[#0F172A]">
-                            {slot.priceMad} {t.courses.mad}
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            slot.isFree || slot.priceMad <= 0
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-[#C89B3C]/20 text-[#0F172A]"
+                          }`}>
+                            {slot.isFree || slot.priceMad <= 0
+                              ? (slot.isTrial ? `${t.courses.free} Trial` : t.courses.free)
+                              : `${slot.priceMad} ${t.courses.mad}`}
                           </span>
                         </div>
                         <div className="mt-2 flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">

@@ -7,18 +7,25 @@ async function main() {
   console.log("Seeding SOFIA LANGUAGES database...");
 
   // 1. Admin & Demo Student
+  const adminUsername = process.env.ADMIN_USERNAME || "sophia";
   const adminEmail = process.env.ADMIN_EMAIL || "sofia@sofialanguages.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "SofiaAdmin2026!";
+  const adminPassword = process.env.ADMIN_PASSWORD || "SophiaAssociation@#2026";
   const adminHash = await bcrypt.hash(adminPassword, 12);
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {},
+    update: {
+      username: adminUsername,
+      passwordHash: adminHash,
+      role: "ADMIN",
+      isActive: true,
+    },
     create: {
+      username: adminUsername,
       fullName: "Sofia El Amrani",
       email: adminEmail,
       passwordHash: adminHash,
-      phone: "+212 661 00 00 00",
+      phone: "+212 725 99 60 50",
       preferredLang: "fr",
       role: "ADMIN",
       isActive: true,
@@ -41,34 +48,18 @@ async function main() {
   });
 
   // 2. Site Settings
+  const accessCode = process.env.ADMIN_ACCESS_CODE || "sophiaassociation@2026";
+  const accessCodeHash = await bcrypt.hash(accessCode, 12);
+
   await prisma.siteSettings.upsert({
     where: { id: "default" },
     update: {
-      brandName: "SOPHIA ASSOCIATION",
-      contactPhone: "+212 725 99 60 50",
-      whatsappNumber: "212725996050",
-      locationText: "Centre Tinejdad, Errachidia, Morocco",
-      instagramHandle: "sophia.association",
-      facebookName: "Sophia Association",
-      heroTitleEn: "Sophia Association — Academic Support & Foreign Languages",
-      heroTitleFr: "Sophia Association — Soutien Scolaire & Langues Étrangères",
-      heroTitleAr: "جمعية صوفيا — مركز للدعم المدرسي واللغات الأجنبية",
-      heroSubtitleEn:
-        "Based in Centre Tinejdad (Errachidia region, Morocco). Our goal is to develop your academic and linguistic abilities in a motivating and enjoyable environment.",
-      heroSubtitleFr:
-        "Basé à Centre Tinejdad (région d'Errachidia, Maroc). Notre objectif est de développer vos compétences scolaires et linguistiques dans un environnement motivant et agréable.",
-      heroSubtitleAr:
-        "مركز للدعم المدرسي واللغات الأجنبية بمركز تنجداد (إقليم الرشيدية). هدفنا تطوير قدراتكم الدراسية واللغوية في بيئة محفزة وممتعة.",
-      sofiaBioEn:
-        "Welcome to Sophia Association (Centre Tinejdad, Errachidia)! Led by Sofia, our academy is a dedicated center for school tutoring (Soutien Scolaire) and foreign languages (French, English, Spanish, and German), alongside cultural activities and educational events. Our goal is to develop your academic and linguistic abilities in a motivating and enjoyable environment.",
-      sofiaBioFr:
-        "Bienvenue à Sophia Association (Centre Tinejdad, Errachidia) ! Dirigé par Sofia, notre centre est dédié au soutien scolaire et aux langues étrangères (français, anglais, espagnol et allemand), enrichi par des activités et événements éducatifs. Notre objectif est de développer vos compétences dans un environnement motivant et agréable.",
-      sofiaBioAr:
-        "مرحباً بكم في جمعية صوفيا للدعم المدرسي واللغات (مركز تنجداد، إقليم الرشيدية)! بإشراف الأستاذة صوفيا، نقدم برامج متكاملة في الدعم المدرسي واللغات الأجنبية (الفرنسية، الإنجليزية، الإسبانية، والألمانية) إلى جانب الأنشطة والمناسبات التربوية. هدفنا تطوير قدراتكم الدراسية واللغوية في بيئة محفزة وممتعة.",
+      adminAccessCodeHash: accessCodeHash,
     },
     create: {
       id: "default",
       brandName: "SOPHIA ASSOCIATION",
+      adminAccessCodeHash: accessCodeHash,
       sloganEn: "Learn Languages. Open New Worlds.",
       sloganFr: "Apprenez des langues. Ouvrez de nouveaux mondes.",
       sloganAr: "تعلّم اللغات. افتح عوالم جديدة.",

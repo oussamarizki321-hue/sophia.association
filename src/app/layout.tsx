@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { Locale, isRtl } from "@/lib/i18n";
+import { prisma } from "@/lib/prisma";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -23,11 +24,18 @@ const cairo = Cairo({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-export const metadata: Metadata = {
-  title: "SOPHIA ASSOCIATION | Learn Languages. Open New Worlds.",
-  description:
-    "Sophia Association — Academic Support & Foreign Languages (French, English, Spanish, German). Live online lessons and recorded courses.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await prisma.siteSettings
+    .findUnique({ where: { id: "default" }, select: { brandName: true, sloganEn: true } })
+    .catch(() => null);
+  const brand = settings?.brandName || "SOPHIA ASSOCIATION";
+  const slogan = settings?.sloganEn || "Learn Languages. Open New Worlds.";
+  return {
+    title: `${brand} | ${slogan}`,
+    description:
+      "Academic Support & Foreign Languages (French, English, Spanish, German). Live online lessons and recorded courses.",
+  };
+}
 
 export default async function RootLayout({
   children,

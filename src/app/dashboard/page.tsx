@@ -65,7 +65,7 @@ export default async function StudentDashboardPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar user={user} />
+      <Navbar user={user} brandName={settings?.brandName} logoUrl={settings?.logoUrl} />
       <StudentDashboardClient
         user={user}
         enrollments={enrollments as never}

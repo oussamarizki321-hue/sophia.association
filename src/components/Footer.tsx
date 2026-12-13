@@ -7,6 +7,8 @@ import { SofiaLogo } from "./SofiaLogo";
 import { useLanguage } from "./LanguageProvider";
 
 export function Footer({
+  brandName = "SOPHIA ASSOCIATION",
+  logoUrl,
   contactEmail = "contact@sofialanguages.com",
   contactPhone = "+212 725 99 60 50",
   whatsappNumber = "212725996050",
@@ -14,6 +16,8 @@ export function Footer({
   instagramHandle = "sophia.association",
   facebookName = "Sophia Association",
 }: {
+  brandName?: string;
+  logoUrl?: string | null;
   contactEmail?: string;
   contactPhone?: string;
   whatsappNumber?: string;
@@ -28,7 +32,7 @@ export function Footer({
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-4">
-            <SofiaLogo light size="md" />
+            <SofiaLogo light size="md" brandName={brandName} logoUrl={logoUrl} />
             <p className="text-sm leading-relaxed text-slate-300">
               {t.slogan}
             </p>

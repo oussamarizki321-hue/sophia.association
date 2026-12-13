@@ -9,6 +9,7 @@ datasource db {
 
 model User {
   id            String   @id @default(cuid())
+  username      String?  @unique
   fullName      String
   email         String   @unique
   passwordHash  String
@@ -66,6 +67,7 @@ model Course {
   promoPriceMad         Float?
   isFree                Boolean  @default(false)
   isPublished           Boolean  @default(true)
+  enrollmentEnabled     Boolean  @default(true)
   requiredCompletionPct Int      @default(80)
   requiredQuizScore     Int      @default(70)
   createdAt             DateTime @default(now())
@@ -98,6 +100,8 @@ model RecordedLesson {
   exerciseTextAr  String?
   isPublished     Boolean  @default(true)
   isFreePreview   Boolean  @default(false)
+  isFree          Boolean  @default(false)
+  priceMad        Float    @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -141,6 +145,8 @@ model AvailabilitySlot {
   startTime   DateTime
   endTime     DateTime
   priceMad    Float    @default(150)
+  isFree      Boolean  @default(false)
+  isTrial     Boolean  @default(false)
   isAvailable Boolean  @default(true)
   notes       String?
   createdAt   DateTime @default(now())
@@ -285,7 +291,9 @@ model ContactMessage {
 
 model SiteSettings {
   id                    String   @id @default("default")
-  brandName             String   @default("SOFIA LANGUAGES")
+  brandName             String   @default("SOPHIA ASSOCIATION")
+  logoUrl               String?
+  adminAccessCodeHash   String?
   sloganEn              String   @default("Learn Languages. Open New Worlds.")
   sloganFr              String   @default("Apprenez des langues. Ouvrez de nouveaux mondes.")
   sloganAr              String   @default("تعلّم اللغات. افتح عوالم جديدة.")

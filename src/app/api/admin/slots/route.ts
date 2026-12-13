@@ -11,6 +11,8 @@ const slotSchema = z.object({
   timeStr: z.string().regex(/^\d{2}:\d{2}$/),
   durationMinutes: z.number().int().min(15).max(180).default(60),
   priceMad: z.number().min(0).default(150),
+  isFree: z.boolean().default(false),
+  isTrial: z.boolean().default(false),
   notes: z.string().trim().max(200).optional().nullable(),
 });
 
@@ -26,7 +28,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { dateStr, timeStr, durationMinutes, languageId, level, priceMad, notes } =
+    const { dateStr, timeStr, durationMinutes, languageId, level, priceMad, isFree, isTrial, notes } =
       parsed.data;
 
     // Interpret dateStr + timeStr in Africa/Casablanca (UTC+1)
@@ -42,9 +44,11 @@ export async function POST(req: Request) {
         level: level || null,
         startTime,
         endTime,
-        priceMad,
+        priceMad: isFree ? 0 : priceMad,
+        isFree,
+        isTrial,
         isAvailable: true,
-        notes: notes || "1-on-1 Live Coaching",
+        notes: notes || (isTrial ? "Free Trial Session" : "1-on-1 Live Coaching"),
       },
       include: { language: true },
     });

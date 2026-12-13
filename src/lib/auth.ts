@@ -87,6 +87,7 @@ export async function getSessionUser() {
     where: { id: payload.userId },
     select: {
       id: true,
+      username: true,
       fullName: true,
       email: true,
       phone: true,
