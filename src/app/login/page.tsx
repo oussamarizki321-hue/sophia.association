@@ -23,23 +23,32 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Sign in failed");
+
+      let data: { error?: string; user?: { role: string } } = {};
+      try {
+        data = await res.json();
+      } catch {
+        setError("Authentication service unavailable. Please try again later.");
         setLoading(false);
         return;
       }
 
-      if (data.user.role === "ADMIN") {
+      if (!res.ok) {
+        setError(data.error || "Incorrect email or password.");
+        setLoading(false);
+        return;
+      }
+
+      if (data.user?.role === "ADMIN") {
         router.push("/admin");
       } else {
         router.push("/dashboard");
       }
       router.refresh();
     } catch {
-      setError("Network error. Please try again.");
+      setError("Backend connection failure. Please check your connection and try again.");
       setLoading(false);
     }
   };

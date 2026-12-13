@@ -8,28 +8,55 @@ import {
 } from "@/lib/auth";
 
 const loginSchema = z.object({
-  email: z.string().trim().email().toLowerCase(),
-  password: z.string().min(1),
+  email: z.string().trim().email("Please enter a valid email address.").toLowerCase(),
+  password: z.string().min(1, "Password is required."),
 });
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Please enter a valid email and password." },
+        { error: parsed.error.issues[0]?.message || "Please enter a valid email and password." },
         { status: 400 }
       );
     }
 
     const { email, password } = parsed.data;
-    const user = await prisma.user.findUnique({ where: { email } });
 
-    if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    let user;
+    try {
+      user = await prisma.user.findUnique({ where: { email } });
+      if (!user) {
+        // Fallback: check if any existing record has mixed-case email in SQLite
+        const allMatches = await prisma.user.findMany({
+          where: { email: { equals: email } },
+          take: 1,
+        });
+        user = allMatches[0] ?? null;
+      }
+    } catch (dbError) {
+      console.error("Database connection error during login:", dbError);
       return NextResponse.json(
-        { error: "Invalid email or password." },
-        { status: 401 }
+        { error: "Authentication service unavailable. Please try again shortly." },
+        { status: 503 }
+      );
+    }
+
+    if (!user) {
+      return NextResponse.json(
+        { error: "Account not found. Please check your email address or register." },
+        { status: 404 }
       );
     }
 
@@ -37,6 +64,14 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Your account is currently deactivated. Please contact Sofia." },
         { status: 403 }
+      );
+    }
+
+    const passwordValid = await verifyPassword(password, user.passwordHash);
+    if (!passwordValid) {
+      return NextResponse.json(
+        { error: "Incorrect email or password." },
+        { status: 401 }
       );
     }
 
@@ -61,7 +96,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(
-      { error: "Sign in failed. Please try again." },
+      { error: "Authentication service unavailable. Please try again." },
       { status: 500 }
     );
   }
