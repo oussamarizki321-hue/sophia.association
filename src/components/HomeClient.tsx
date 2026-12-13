@@ -171,16 +171,75 @@ export function HomeClient({
 
   return (
     <main className="flex-1">
-      {/* 1. EXACT ORIGINAL HERO BANNER (100% Unchanged, Uncropped, No Overlays) */}
+      {/* 1. HERO BANNER WITH HIGH-DPI RENDERING & LOCALIZED TEXT OVERLAY FOR AR/FR */}
       <section className="w-full bg-[#071030]">
-        <div className="mx-auto max-w-[1600px]">
+        <div className="relative mx-auto max-w-[1600px] overflow-hidden" dir="ltr">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/sofia-hero.jpg"
-            alt={`${brandName} — Academic Support & Foreign Languages`}
-            className="block w-full h-auto object-contain"
+            alt={`${brandName} — ${pickLocalized(settings, "heroTitle", locale)}`}
+            decoding="sync"
+            fetchPriority="high"
+            className="block w-full h-auto object-contain select-none"
           />
+
+          {/* Localized Overlay for Arabic (RTL) and French (LTR) covering ONLY the left English text region on md+ */}
+          {locale !== "en" && (
+            <div
+              dir={rtl ? "rtl" : "ltr"}
+              className="hidden md:flex absolute inset-y-0 left-0 w-[56%] flex-col justify-center bg-gradient-to-r from-[#060E2B] via-[#07133B]/95 to-transparent px-8 lg:px-14 py-8 text-white"
+            >
+              <div className={`max-w-xl space-y-4 ${rtl ? "text-right" : "text-left"}`}>
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#FBBF24]/40 bg-white/10 px-3.5 py-1 text-xs font-bold text-[#FBBF24]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t.hero.badge}
+                </span>
+                <h1 className="font-display text-2xl lg:text-4xl xl:text-[2.65rem] font-extrabold leading-tight text-white">
+                  {pickLocalized(settings, "heroTitle", locale)}
+                </h1>
+                <p className="text-sm lg:text-base leading-relaxed text-slate-200">
+                  {pickLocalized(settings, "heroSubtitle", locale)}
+                </p>
+                <p className="text-xs lg:text-sm font-bold text-[#FBBF24]">
+                  “{pickLocalized(settings, "slogan", locale)}”
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#FBBF24] px-5 py-2.5 text-xs lg:text-sm font-bold text-[#071030] shadow-lg transition hover:bg-amber-300"
+                  >
+                    {t.hero.startLearning}
+                    <ArrowRight className={`h-4 w-4 ${rtl ? "rotate-180" : ""}`} />
+                  </Link>
+                  <Link
+                    href="/live-lessons"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs lg:text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+                  >
+                    <Video className="h-4 w-4 text-[#FBBF24]" />
+                    {t.hero.bookLive}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* Mobile Localized Hero Text (for Arabic & French on small screens) */}
+        {locale !== "en" && (
+          <div
+            dir={rtl ? "rtl" : "ltr"}
+            className={`md:hidden border-t border-white/10 bg-[#071030] px-4 py-5 text-white ${
+              rtl ? "text-right" : "text-left"
+            }`}
+          >
+            <h1 className="font-display text-xl font-extrabold leading-snug text-white">
+              {pickLocalized(settings, "heroTitle", locale)}
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-slate-200">
+              {pickLocalized(settings, "heroSubtitle", locale)}
+            </p>
+          </div>
+        )}
 
         {/* Clean Interactive Action Bar Below Hero Image */}
         <div className="border-t border-white/10 bg-gradient-to-r from-[#071030] via-[#0B1B48] to-[#102A83] py-5 px-4 sm:px-6 lg:px-8">
@@ -188,7 +247,9 @@ export function HomeClient({
             <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-slate-200">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[#FBBF24]">
                 <MapPin className="h-3.5 w-3.5" />
-                {String(settings.locationText || "Centre Tinejdad, Errachidia, Morocco")}
+                {locale === "ar" || locale === "fr"
+                  ? t.home.locationLabel
+                  : String(settings.locationText || t.home.locationLabel)}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5" dir="ltr">
                 <Phone className="h-3.5 w-3.5 text-[#FBBF24]" />
@@ -457,7 +518,7 @@ export function HomeClient({
               {t.home.meetSofia}
             </div>
             <h2 className="mt-4 text-2xl font-bold text-[#0B1B48] sm:text-3xl">
-              {brandName} • {String(settings.locationText || "Centre Tinejdad")}
+              {brandName} • {locale === "ar" || locale === "fr" ? t.home.locationLabel : String(settings.locationText || t.home.locationLabel)}
             </h2>
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
               {pickLocalized(settings, "sofiaBio", locale)}
@@ -625,7 +686,11 @@ export function HomeClient({
             <div className="space-y-3 pt-2 text-sm text-slate-700">
               <p className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-[#6D28D9]" />
-                <span>{String(settings.locationText || "Centre Tinejdad, Errachidia, Morocco")}</span>
+                <span>
+                  {locale === "ar" || locale === "fr"
+                    ? t.home.locationLabel
+                    : String(settings.locationText || t.home.locationLabel)}
+                </span>
               </p>
               <p className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-[#0B1B48]" />
@@ -707,7 +772,7 @@ export function HomeClient({
               <input
                 type="text"
                 required
-                placeholder="Subject / Sujet / الموضوع"
+                placeholder={t.home.subjectPlaceholder}
                 value={contactForm.subject}
                 onChange={(e) =>
                   setContactForm({ ...contactForm, subject: e.target.value })
@@ -718,7 +783,7 @@ export function HomeClient({
             <textarea
               required
               rows={4}
-              placeholder="Message..."
+              placeholder={t.home.messagePlaceholder}
               value={contactForm.message}
               onChange={(e) =>
                 setContactForm({ ...contactForm, message: e.target.value })

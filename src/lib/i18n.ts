@@ -68,6 +68,10 @@ export const translations = {
       whatsappBtn: "Chat on WhatsApp",
       sendMessage: "Send Message",
       messageSent: "Thank you! Your message has been sent to Sofia.",
+      subjectPlaceholder: "Subject",
+      messagePlaceholder: "Write your message...",
+      locationLabel: "Centre Tinejdad, Errachidia, Morocco",
+      logoSub: "Centre Tinejdad • Languages & Support",
     },
     levels: {
       BEGINNER: "Beginner",
@@ -223,6 +227,10 @@ export const translations = {
       whatsappBtn: "Discuter sur WhatsApp",
       sendMessage: "Envoyer le message",
       messageSent: "Merci ! Votre message a bien été envoyé à Sofia.",
+      subjectPlaceholder: "Sujet",
+      messagePlaceholder: "Écrivez votre message...",
+      locationLabel: "Centre Tinejdad, Errachidia, Maroc",
+      logoSub: "Centre Tinejdad • Soutien & Langues",
     },
     levels: {
       BEGINNER: "Débutant",
@@ -378,6 +386,10 @@ export const translations = {
       whatsappBtn: "تواصل عبر واتساب",
       sendMessage: "إرسال الرسالة",
       messageSent: "شكراً لك! تم إرسال رسالتك إلى صوفيا بنجاح.",
+      subjectPlaceholder: "الموضوع",
+      messagePlaceholder: "اكتب رسالتك هنا...",
+      locationLabel: "مركز تنجداد، إقليم الرشيدية، المغرب",
+      logoSub: "مركز تنجداد • الدعم المدرسي واللغات",
     },
     levels: {
       BEGINNER: "مبتدئ",

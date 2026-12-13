@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useLanguage } from "./LanguageProvider";
 
 export function SofiaLogo({
   light = false,
@@ -11,6 +14,7 @@ export function SofiaLogo({
   brandName?: string;
   logoUrl?: string | null;
 }) {
+  const { t } = useLanguage();
   const iconSize = size === "sm" ? 42 : size === "lg" ? 64 : 48;
   const parts = brandName.trim().split(/\s+/);
   const firstWord = parts[0] || "SOPHIA";
@@ -87,7 +91,7 @@ export function SofiaLogo({
             light ? "text-amber-300" : "text-[#0B1B48]/70"
           }`}
         >
-          Centre Tinejdad • الدعم المدرسي واللغات
+          {t.home.logoSub}
         </span>
       </div>
     </div>
